@@ -362,3 +362,23 @@ int fat_fuse_truncate(const char *path, off_t offset) {
     fat_file_truncate(file, offset, parent);
     return -errno;
 }
+
+void create_log(fat_volume vol) {
+    if (vol == NULL || vol->file_tree == NULL) {
+        fprintf(stderr, "Error: volumen FAT no inicializado\n");
+        return;
+    }
+
+    fat_tree_node node = fat_tree_node_search(vol->file_tree, "/fs.log");  // buscamos a ver si el archivo fs.log ya existe
+
+    if (node != NULL) {  // si ya existe no hacemos nada
+        printf("Archivo fs.log existente\n");
+        return;
+    }
+
+    int res = fat_fuse_mknod("/fs.log", 0, 0);  // si no existe, lo creamos con mknod
+    if (res < 0) {
+        if (res < 0)
+        fprintf(stderr, "Error creando  el fs.log\n");
+    } 
+}
