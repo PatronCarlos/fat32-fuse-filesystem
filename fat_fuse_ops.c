@@ -445,6 +445,22 @@ void create_log(fat_volume vol) {
   }
 }
 
+// Borra un archivo
+// Se encarga de eliminarlo del árbol de jerarquía y libera sus clusters
 int fat_fuse_unlink(const char *path){
-  return 0;
+  errno = 0;
+  fat_volume vol = get_fat_volume();
+  fat_file file = NULL, parent = NULL;
+  fat_tree_node file_node = fat_tree_node_search(vol->file_tree,path);
+  if(file_node == NULL || errno != 0){
+    errno = ENOANO;
+    return -errno;
+  }
+  file = fat_tree_get_file(file_node);
+  if(fat_file_is_directory(file)){
+    return -EISDIR;
+  }
+  // falta liberar los cluster
+  vol->file_tree = fat_tree_delete(vol->file_tree,path);
+  return -errno;
 }
