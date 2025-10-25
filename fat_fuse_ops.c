@@ -444,3 +444,7 @@ void create_log(fat_volume vol) {
       fprintf(stderr, "Error creando  el fs.log\n");
   }
 }
+
+int fat_fuse_unlink(const char *path){
+  return 0;
+}

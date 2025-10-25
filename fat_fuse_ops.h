@@ -24,4 +24,5 @@ int fat_fuse_truncate(const char *path, off_t offset);
 int fat_fuse_write(const char *path, const char *buf, size_t size, off_t offset,
                    struct fuse_file_info *fi);
 void create_log(fat_volume vol);
+int fat_fuse_unlink(const char *path);
 #endif /* _FAT_FS_OPS_H */
