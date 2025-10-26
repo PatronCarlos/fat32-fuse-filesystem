@@ -450,7 +450,7 @@ void create_log(fat_volume vol) {
 int fat_fuse_unlink(const char *path){
   errno = 0;
   fat_volume vol = get_fat_volume();
-  fat_file file = NULL, parent = NULL;
+  fat_file file = NULL;
   fat_tree_node file_node = fat_tree_node_search(vol->file_tree,path);
   if(file_node == NULL || errno != 0){
     errno = ENOANO;
