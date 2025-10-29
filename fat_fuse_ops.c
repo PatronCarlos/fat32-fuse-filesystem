@@ -262,10 +262,13 @@ int fat_fuse_readdir(const char *path, void *buf, fuse_fill_dir_t filler,
   children = fat_tree_flatten_h_children(dir_node);
   child = children;
   while (*child != NULL) {
-    error = (*filler)(buf, (*child)->name, NULL, 0);
-    if (error != 0) {
-      DEBUG("Error in readdir: %s\n", dir->filepath);
-      break;
+    if (strcmp((*child)->name, "fs.log") !=
+        0) { // si NO es fs.log lo agregamos al buffer
+      error = (*filler)(buf, (*child)->name, NULL, 0);
+      if (error != 0) {
+        DEBUG("Error in readdir: %s\n", dir->filepath);
+        break;
+      }
     }
     child++;
   }
@@ -447,20 +450,20 @@ void create_log(fat_volume vol) {
 
 // Borra un archivo
 // Se encarga de eliminarlo del árbol de jerarquía y libera sus clusters
-int fat_fuse_unlink(const char *path){
+int fat_fuse_unlink(const char *path) {
   errno = 0;
   fat_volume vol = get_fat_volume();
   fat_file file = NULL;
-  fat_tree_node file_node = fat_tree_node_search(vol->file_tree,path);
-  if(file_node == NULL || errno != 0){
+  fat_tree_node file_node = fat_tree_node_search(vol->file_tree, path);
+  if (file_node == NULL || errno != 0) {
     errno = ENOANO;
     return -errno;
   }
   file = fat_tree_get_file(file_node);
-  if(fat_file_is_directory(file)){
+  if (fat_file_is_directory(file)) {
     return -EISDIR;
   }
   // falta liberar los cluster
-  vol->file_tree = fat_tree_delete(vol->file_tree,path);
+  vol->file_tree = fat_tree_delete(vol->file_tree, path);
   return -errno;
 }
