@@ -48,8 +48,6 @@ static void fat_fuse_log_activity(
     return;
   }
 
-  create_log(vol); // si no existe el log, lo crea
-
   fat_tree_node node = fat_tree_node_search(
       vol->file_tree, "/fs.log"); // buscamos el nodo del archivo fs.log
   if (node == NULL) {
@@ -127,6 +125,8 @@ fat_volume fat_fuse_init(fat_volume vol) {
   // Load the content of / to the tree
   fat_tree_node root_dir_node = fat_tree_node_search(vol->file_tree, "/");
   fat_fuse_load_directory_children(vol, root_dir_node);
+
+  create_log(vol); // create fs.log al iniciar fuse
 
   return vol;
 }
@@ -426,26 +426,46 @@ int fat_fuse_truncate(const char *path, off_t offset) {
 }
 
 void create_log(fat_volume vol) {
-  if (vol == NULL || vol->file_tree == NULL) {
+  if (vol == NULL ||
+      vol->file_tree == NULL) { // verificamos que el volumen esté inicializado
     fprintf(stderr, "Error: volumen FAT no inicializado\n");
     return;
   }
 
   fat_tree_node node = fat_tree_node_search(
-      vol->file_tree,
-      "/fs.log"); // buscamos a ver si el archivo fs.log ya existe
-
-  if (node != NULL) { // si ya existe no hacemos nada
-    printf("Archivo fs.log existente\n");
+      vol->file_tree, "/fs.log"); // verificamos si ya existe el archivo
+  if (node != NULL) {
+    printf("Archivo fs.log ya existente\n");
     return;
   }
 
-  int res =
-      fat_fuse_mknod("/fs.log", 0, 0); // si no existe, lo creamos con mknod
-  if (res < 0) {
-    if (res < 0)
-      fprintf(stderr, "Error creando  el fs.log\n");
+  fat_tree_node parent_node = fat_tree_node_search(
+      vol->file_tree, "/"); // buscamos el directorio raíz ("/")
+  if (parent_node == NULL) {
+    fprintf(stderr, "Error: no se encontró el nodo raíz\n");
+    return;
   }
+
+  fat_file parent =
+      fat_tree_get_file(parent_node); // chequeamos que efectivamente el nodo
+                                      // raiz sea un directorio
+  if (!fat_file_is_directory(parent)) {
+    fprintf(stderr, "Error: el nodo raíz no es un directorio\n");
+    return;
+  }
+
+  fat_file new_file = fat_file_init(
+      vol->table, false, strdup("/fs.log")); // creamos el archivo fs.log
+  if (new_file == NULL) {
+    fprintf(stderr, "Error: no se pudo inicializar fs.log\n");
+    return;
+  }
+
+  vol->file_tree =
+      fat_tree_insert(vol->file_tree, parent_node,
+                      new_file); // lo insertamos en el árbol de jerarquía
+
+  fat_file_dentry_add_child(parent, new_file); // lo escribimos en el disco
 }
 
 // Borra un archivo
@@ -464,7 +484,7 @@ int fat_fuse_unlink(const char *path) {
     return -EISDIR;
   }
   parent = fat_tree_get_parent(file_node);
-  fat_file_unlink(file, parent);  // Elimina los clusters
+  fat_file_unlink(file, parent); // Elimina los clusters
   vol->file_tree = fat_tree_delete(vol->file_tree, path);
   return -errno;
 }
