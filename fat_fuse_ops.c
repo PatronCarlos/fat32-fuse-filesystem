@@ -453,7 +453,7 @@ void create_log(fat_volume vol) {
 int fat_fuse_unlink(const char *path) {
   errno = 0;
   fat_volume vol = get_fat_volume();
-  fat_file file = NULL;
+  fat_file file = NULL, parent = NULL;
   fat_tree_node file_node = fat_tree_node_search(vol->file_tree, path);
   if (file_node == NULL || errno != 0) {
     errno = ENOANO;
@@ -463,7 +463,8 @@ int fat_fuse_unlink(const char *path) {
   if (fat_file_is_directory(file)) {
     return -EISDIR;
   }
-  // falta liberar los cluster
+  parent = fat_tree_get_parent(file_node);
+  fat_file_unlink(file, parent);  // Elimina los clusters
   vol->file_tree = fat_tree_delete(vol->file_tree, path);
   return -errno;
 }

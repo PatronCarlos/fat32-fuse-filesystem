@@ -608,3 +608,19 @@ ssize_t fat_file_pwrite(fat_file file, const void *buf, size_t size,
 
     return size - bytes_remaining;
 }
+
+void fat_file_unlink(fat_file file, fat_file parent) {
+    u32 next_cluster = 0, last_cluster = file->start_cluster;
+
+    while(!fat_table_cluster_is_EOC(last_cluster)) {
+        next_cluster = fat_table_get_next_cluster(file->table, last_cluster);
+        fat_table_set_next_cluster(file->table, last_cluster, FAT_CLUSTER_FREE);
+        last_cluster = next_cluster;
+    }
+
+    file->dentry->file_size = 0; // Overwrite with new size
+    fill_dentry_time_now(file->dentry, false, true);
+ 
+    file->dentry->base_name[0] = FAT_FILENAME_DELETED_CHAR;
+    write_dir_entry(parent, file);
+}
