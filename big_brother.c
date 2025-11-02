@@ -17,3 +17,19 @@ int bb_is_log_filepath(char *filepath) {
 int bb_is_log_dirpath(char *filepath) {
     return strncmp(BB_DIRNAME, filepath, 15) == 0;
 }
+// Obtencion de cluster huerfano
+int bb_find_orphan_cluster(fat_volume vol){
+    
+    for (int cluster = 2; cluster < 10002; cluster++){
+        
+        // - Lee la entrada FAT de un cluster y guarda ese valor de entrada;
+        u32 entryvalue = fat_table_get_next_cluster(vol, cluster);
+        
+        // - Verifica si es 0x0FFFFFF;
+        if (fat_table_cluster_is_bad_sector(entryvalue)){
+            return cluster; // retorna el numero de cluster huerfano;
+        }
+    } 
+    return -1;
+}   
+
