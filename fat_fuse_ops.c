@@ -488,3 +488,7 @@ int fat_fuse_unlink(const char *path) {
   vol->file_tree = fat_tree_delete(vol->file_tree, path);
   return -errno;
 }
+
+
+
+

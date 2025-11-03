@@ -135,3 +135,9 @@ void fat_table_print(fat_table table, u32 start_cluster, u32 end_cluster) {
     }
     printf("|\n");
 }
+
+
+
+
+
+
