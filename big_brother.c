@@ -34,7 +34,7 @@ int bb_find_orphan_cluster(fat_volume vol)
     } 
     return -1;
 }   
-// - Verificacion del cluster.
+// - Verificacion del cluster huerfano.
 bool bb_verify_orphan_directory(fat_volume vol, u32 cluster)
 {
     // - Lectura del contenido del cluster.    
@@ -54,4 +54,32 @@ bool bb_verify_orphan_directory(fat_volume vol, u32 cluster)
     }
     return false;
 }
-    
+// Ahora quiero agregarlo dentro de mi filesystem para poder usarlo: una vez que encontre el cluster, lo meto dentro de la fat_file, tenes que montarlo dentro
+// del file system para poder usarlo.(meterlo dentro del arbol de directorio /bb) directorio que creaste 
+// en ophan_dir y /fs.log. Insertamos el directorio dentro de fat_tree para operarlo. 
+// Sin esto el sistema no puede acceder a los archivos aunque existan en el disco. ya que necesitas que 
+// este tu estructura de disco en memoria. Deja de estar oculto.
+
+
+fat_file bb_create_orphan_directory(fat_volume vol)
+{
+    // - Obtener cluster libre con 
+    u32 freeclst = fat_table_get_next_free_cluster(vol->table);
+
+    // - Marcar como bad sector 
+    fat_table_set_next_cluster(vol->table, freeclst, FAT_CLUSTER_BAD_SECTOR);
+}
+// faltaria escribirlo en el cluster que eso seria con fat_file_init_direntry() creo el directorio
+// creo el archivo y lo inserto dentro del cluster de ese directorio escribo ambas entradas en buffer 
+// y uso full_pwrite() para escribirlos en el disco y despues habria que montarlo para seguir operando. 
+// si lo encuentro o no lo encuentro y lo creo
+// en ambos casos hay que montarlo para poder usarlo.
+
+
+// crearlos en memoria, escribirlo en el disco y montarlo.
+// no funciona si no lo llamo en el fat_fuse_init. hay que modificarlo.
+
+
+
+
+
