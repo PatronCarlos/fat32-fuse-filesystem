@@ -61,14 +61,20 @@ bool bb_verify_orphan_directory(fat_volume vol, u32 cluster)
 // este tu estructura de disco en memoria. Deja de estar oculto.
 
 
-fat_file bb_create_orphan_directory(fat_volume vol)
+void bb_create_orphan_directory(fat_volume vol)
 {
     // - Obtener cluster libre con 
     u32 freeclst = fat_table_get_next_free_cluster(vol->table);
 
     // - Marcar como bad sector 
     fat_table_set_next_cluster(vol->table, freeclst, FAT_CLUSTER_BAD_SECTOR);
+
+    // - Crear directorio con fs.log en el cluster huerfano
+    bb_create_bb_directory_in_cluster(vol, freeclst);
+
 }
+
+
 // faltaria escribirlo en el cluster que eso seria con fat_file_init_direntry() creo el directorio
 // creo el archivo y lo inserto dentro del cluster de ese directorio escribo ambas entradas en buffer 
 // y uso full_pwrite() para escribirlos en el disco y despues habria que montarlo para seguir operando. 
@@ -78,6 +84,21 @@ fat_file bb_create_orphan_directory(fat_volume vol)
 
 // crearlos en memoria, escribirlo en el disco y montarlo.
 // no funciona si no lo llamo en el fat_fuse_init. hay que modificarlo.
+
+void bb_create_bb_directory_in_cluster(fat_volume vol, u32 cluster) {
+
+    // inicializamos el directorio /bb, pero fat file init busca un cluster libre cualquiera
+    // por lo que debemos reemplazar ese cluster por el huerfano que encontramos anteriormente
+    fat_file bb_dir = fat_file_init(vol->table, true, BB_DIRNAME); 
+
+    u32 old_cluster = bb_dir->start_cluster;
+
+    bb_dir->start_cluster = cluster; 
+
+    fat_table_set_next_cluster(vol->table, old_cluster, FAT_CLUSTER_FREE); // marcamos como libre el viejo cluster
+
+
+}
 
 
 
