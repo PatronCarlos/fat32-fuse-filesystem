@@ -71,19 +71,44 @@ void bb_create_orphan_directory(fat_volume vol)
 
 }
 
-void bb_create_bb_directory_in_cluster(fat_volume vol, u32 cluster) {
+void bb_add_to_tree(fat_volume vol, u32 cluster)
+{
+    // inicializamos el directorio /bb desde el cluster huerfano
+    fat_file bb_dir = fat_file_init_orphan_dir(BB_DIRNAME, vol->table, cluster);
 
-    // inicializamos el directorio /bb, pero fat file init busca un cluster libre cualquiera
-    // por lo que debemos reemplazar ese cluster por el huerfano que encontramos anteriormente
-    fat_file bb_dir = fat_file_init(vol->table, true, BB_DIRNAME); 
+     // insertamos a /bb en el árbol de jerarquía, como hijo del root
+    fat_tree_node root_node = fat_tree_node_search(vol->file_tree, "/");
+    vol->file_tree = fat_tree_insert(vol->file_tree, root_node, bb_dir);
 
-    u32 old_cluster = bb_dir->start_cluster;
+    // leemos las dentries de /bb para reconstruir a los hijos
+    GList *children = fat_file_read_children(bb_dir);
+    for (GList *i = children; i; i = i->next)
+    {
+        fat_file child = (fat_file)i->data;
+        if (child && strcmp(child->name, "fs.log") == 0) {
+            vol->file_tree = fat_tree_insert(vol->file_tree, fat_tree_node_search(vol->file_tree, "/bb"), child);
+        }
+    }
+      if (children) { // liberamos la memoria de la glist de los hijos
+    g_list_free(children);
+    } 
+}
 
-    bb_dir->start_cluster = cluster; 
+void bb_create_bb_directory_in_cluster(fat_volume vol, u32 cluster){
 
-    fat_table_set_next_cluster(vol->table, old_cluster, FAT_CLUSTER_FREE); // marcamos como libre el viejo cluster
+    bb_add_to_tree(vol, cluster);
 
+    fat_file bb_dir = fat_tree_get_file(fat_tree_node_search(vol->file_tree, BB_DIRNAME)); // obtenemos el directorio /bb
+    fat_file fs_log = fat_tree_get_file(fat_tree_node_search(vol->file_tree, BB_LOG_FILE)); // obtenemos el archivo fs.log
 
+    if (fs_log == NULL) { // para solucionar que no se creaba fs.log durante el primer montaje
+        fs_log = fat_file_init(vol->table, false, BB_LOG_FILE);
+    }
+
+    // - Insertar fs.log como hijo del directorio /bb
+    fat_file_dentry_add_child(bb_dir,fs_log);
+
+    vol->file_tree = fat_tree_insert(vol->file_tree, fat_tree_node_search(vol->file_tree, "/bb"), fs_log);
 }
 
 
