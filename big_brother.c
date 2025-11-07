@@ -18,22 +18,26 @@ int bb_is_log_dirpath(char *filepath) {
     return strncmp(BB_DIRNAME, filepath, 15) == 0;
 }
 // Obtencion de cluster huerfano
+// obtenemos el cluster huerfano
 int bb_find_orphan_cluster(fat_volume vol)
 {
-    
     for (int cluster = 2; cluster < 10002; cluster++)
     {
-        // - Lee la entrada FAT de un cluster y guarda ese valor de entrada;
+        // leemos la entrada FAT del cluster actual
         u32 entryvalue = fat_table_get_next_cluster(vol->table, cluster);
-        
-        // - Verifica si es 0x0FFFFFF;
+
+        // verificamos si esta marcado como bad sector
         if (fat_table_cluster_is_bad_sector(entryvalue))
         {
-            return cluster; // - Retorna el numero de cluster huerfano;
+            // verificamos si el cluster encontrado tiene el arhchivo fs.log
+            if (bb_verify_orphan_directory(vol, cluster))
+            {
+                return cluster; 
+            }
         }
-    } 
+    }
     return -1;
-}   
+}
 // - Verificacion del cluster huerfano.
 bool bb_verify_orphan_directory(fat_volume vol, u32 cluster)
 {

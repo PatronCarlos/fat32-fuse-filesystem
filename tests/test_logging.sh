@@ -140,3 +140,5 @@ fi
 echo "---- TEST: All test TEST PASSED"
 
 rm ./$(basename $IMAGE)
+
+clean_and_exit 0
