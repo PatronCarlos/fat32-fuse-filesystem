@@ -126,7 +126,16 @@ fat_volume fat_fuse_init(fat_volume vol) {
   fat_tree_node root_dir_node = fat_tree_node_search(vol->file_tree, "/");
   fat_fuse_load_directory_children(vol, root_dir_node);
 
-  create_log(vol); // create fs.log al iniciar fuse
+  int orphan_cluster = bb_find_orphan_cluster(vol);
+
+  if (orphan_cluster != -1) 
+  {
+    bb_add_to_tree(vol, orphan_cluster); // si existe, lo agregamos al árbol
+  } 
+  else 
+  {
+    bb_create_orphan_directory(vol); // si no existe, lo creamos y agregamos al arbol
+  }
 
   return vol;
 }

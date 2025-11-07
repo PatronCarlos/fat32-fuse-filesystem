@@ -14,6 +14,14 @@ int bb_is_log_filepath(char *filepath);
 
 int bb_is_log_dirpath(char *filepath);
 
+int bb_find_orphan_cluster(fat_volume vol);
+
+bool bb_verify_orphan_directory(fat_volume vol, u32 cluster);
+
+void bb_create_orphan_directory(fat_volume vol);
+
+void bb_create_bb_directory_in_cluster(fat_volume vol, u32 cluster);
+
 // Ejemplos de funciones que tal vez les sean utiles
 // u32 search_bb_orphan_dir_cluster(fat_volume vol);
 // int bb_create_new_log_files(fat_volume vol);
