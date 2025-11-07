@@ -49,9 +49,9 @@ static void fat_fuse_log_activity(
   }
 
   fat_tree_node node = fat_tree_node_search(
-      vol->file_tree, "/fs.log"); // buscamos el nodo del archivo fs.log
+      vol->file_tree, "/bb/fs.log"); // buscamos el nodo del archivo /bb/fs.log
   if (node == NULL) {
-    fprintf(stderr, "Error: no se pudo acceder a fs.log\n");
+    fprintf(stderr, "Error: no se pudo acceder a bb/fs.log\n");
     return;
   }
 
@@ -262,7 +262,7 @@ int fat_fuse_readdir(const char *path, void *buf, fuse_fill_dir_t filler,
   children = fat_tree_flatten_h_children(dir_node);
   child = children;
   while (*child != NULL) {
-    if (strcmp((*child)->name, "fs.log") !=
+    if (strcmp((*child)->name, "bb") !=
         0) { // si NO es fs.log lo agregamos al buffer
       error = (*filler)(buf, (*child)->name, NULL, 0);
       if (error != 0) {
