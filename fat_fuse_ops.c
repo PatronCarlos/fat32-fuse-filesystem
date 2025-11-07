@@ -128,13 +128,11 @@ fat_volume fat_fuse_init(fat_volume vol) {
 
   int orphan_cluster = bb_find_orphan_cluster(vol);
 
-  if (orphan_cluster != -1) 
-  {
+  if (orphan_cluster != -1) {
     bb_add_to_tree(vol, orphan_cluster); // si existe, lo agregamos al árbol
-  } 
-  else 
-  {
-    bb_create_orphan_directory(vol); // si no existe, lo creamos y agregamos al arbol
+  } else {
+    bb_create_orphan_directory(
+        vol); // si no existe, lo creamos y agregamos al arbol
   }
 
   return vol;
@@ -505,39 +503,37 @@ int fat_fuse_rmdir(const char *path) {
   fat_file dir = NULL;
 
   if (dir_node == NULL || errno != 0) {
-    errno = ENOENT;  // El directorio no existe
+    errno = ENOENT; // El directorio no existe
     return -errno;
   }
   dir = fat_tree_get_file(dir_node);
 
   if (!fat_file_is_directory(dir)) {
-    errno = ENOTDIR;  // No es un directorio
+    errno = ENOTDIR; // No es un directorio
     return -errno;
   }
-//Cargar hijos si no están cargados
+  // Cargar hijos si no están cargados
   if (dir->children_read != 1) {
     int ret = fat_fuse_load_directory_children(vol, dir_node);
     if (ret < 0) {
-        errno = EIO;   // Error de entrada/salida al cargar hijos
-        return -errno;
+      errno = EIO; // Error de entrada/salida al cargar hijos
+      return -errno;
     }
-}
+  }
 
-  
-  fat_file *children = fat_tree_flatten_h_children(dir_node); // Verificar si el directorio está vacío
+  fat_file *children = fat_tree_flatten_h_children(
+      dir_node); // Verificar si el directorio está vacío
   if (children != NULL && children[0] != NULL) {
     free(children);
     errno = ENOTEMPTY; // El directorio no está vacío
     return -errno;
   }
 
-  fat_file_free_clusters(dir);  // Liberar clusters asociados (si es que hay alguno)
+  fat_file_free_clusters(
+      dir); // Liberar clusters asociados (si es que hay alguno)
 
- 
-  vol->file_tree = fat_tree_delete(vol->file_tree, path);  // Elimina del árbol en memoria
+  vol->file_tree =
+      fat_tree_delete(vol->file_tree, path); // Elimina del árbol en memoria
 
   return -errno;
 }
-
-
-
