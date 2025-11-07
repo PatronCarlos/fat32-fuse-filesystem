@@ -51,7 +51,7 @@ bool bb_verify_orphan_directory(fat_volume vol, u32 cluster)
     {
         fat_file child = (fat_file)i->data;
         // - Verifico que fs.log este en el cluster; 
-        if (strcmp(child->name,"fs.log"))
+        if (strcmp(child->name,"fs.log") == 0)
         {
             return true;           
         }   
