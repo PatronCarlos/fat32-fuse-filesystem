@@ -22,6 +22,8 @@ void bb_create_orphan_directory(fat_volume vol);
 
 void bb_create_bb_directory_in_cluster(fat_volume vol, u32 cluster);
 
+void bb_add_to_tree(fat_volume vol, u32 cluster);
+
 // Ejemplos de funciones que tal vez les sean utiles
 // u32 search_bb_orphan_dir_cluster(fat_volume vol);
 // int bb_create_new_log_files(fat_volume vol);
