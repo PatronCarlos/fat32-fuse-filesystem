@@ -499,41 +499,23 @@ int fat_fuse_unlink(const char *path) {
 int fat_fuse_rmdir(const char *path) {
   errno = 0;
   fat_volume vol = get_fat_volume();
+  fat_file file = NULL;
+  fat_file parent = NULL;
   fat_tree_node dir_node = fat_tree_node_search(vol->file_tree, path);
-  fat_file dir = NULL;
-
   if (dir_node == NULL || errno != 0) {
     errno = ENOENT; // El directorio no existe
     return -errno;
   }
-  dir = fat_tree_get_file(dir_node);
-
-  if (!fat_file_is_directory(dir)) {
+  file = fat_tree_get_file(dir_node);
+  if (!fat_file_is_directory(file)) {
     errno = ENOTDIR; // No es un directorio
     return -errno;
-  }
-  // Cargar hijos si no están cargados
-  if (dir->children_read != 1) {
-    int ret = fat_fuse_load_directory_children(vol, dir_node);
-    if (ret < 0) {
-      errno = EIO; // Error de entrada/salida al cargar hijos
-      return -errno;
+  } else if (file->dir.nentries != 0) {
+        return -ENOTEMPTY;
     }
-  }
-
-  fat_file *children = fat_tree_flatten_h_children(
-      dir_node); // Verificar si el directorio está vacío
-  if (children != NULL && children[0] != NULL) {
-    free(children);
-    errno = ENOTEMPTY; // El directorio no está vacío
+    parent = fat_tree_get_parent(dir_node);
+    fat_tree_inc_num_times_opened(dir_node);
+    fat_file_rmdir(file, parent);
+    fat_tree_delete(vol->file_tree, path);
     return -errno;
-  }
-
-  fat_file_free_clusters(
-      dir); // Liberar clusters asociados (si es que hay alguno)
-
-  vol->file_tree =
-      fat_tree_delete(vol->file_tree, path); // Elimina del árbol en memoria
-
-  return -errno;
 }
