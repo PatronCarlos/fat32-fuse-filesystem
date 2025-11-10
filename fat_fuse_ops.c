@@ -497,25 +497,34 @@ int fat_fuse_unlink(const char *path) {
 }
 
 int fat_fuse_rmdir(const char *path) {
-  errno = 0;
-  fat_volume vol = get_fat_volume();
-  fat_file file = NULL;
-  fat_file parent = NULL;
-  fat_tree_node dir_node = fat_tree_node_search(vol->file_tree, path);
-  if (dir_node == NULL || errno != 0) {
-    errno = ENOENT; // El directorio no existe
-    return -errno;
-  }
-  file = fat_tree_get_file(dir_node);
-  if (!fat_file_is_directory(file)) {
-    errno = ENOTDIR; // No es un directorio
-    return -errno;
-  } else if (file->dir.nentries != 0) {
+    errno = 0;
+    fat_volume vol = get_fat_volume();
+    fat_file file = NULL;
+    fat_file parent = NULL;
+    fat_tree_node dir_node = fat_tree_node_search(vol->file_tree, path);
+
+    if (dir_node == NULL || errno != 0) {
+        errno = ENOENT; // El directorio no existe
+        return -errno;
+    }
+
+    file = fat_tree_get_file(dir_node);
+    if (!fat_file_is_directory(file)) {
+        errno = ENOTDIR; // No es un directorio
+        return -errno;
+    }
+
+    // Verificar que el directorio esté vacío
+    GList *children = fat_file_read_children(file);
+    if (children != NULL) {
+        g_list_free_full(children, (GDestroyNotify)fat_file_destroy);
         return -ENOTEMPTY;
     }
+
     parent = fat_tree_get_parent(dir_node);
     fat_tree_inc_num_times_opened(dir_node);
     fat_file_rmdir(file, parent);
     fat_tree_delete(vol->file_tree, path);
+
     return -errno;
 }
