@@ -192,4 +192,5 @@ ssize_t fat_file_pwrite(fat_file file, const void *buf, size_t size,
                         off_t offset, fat_file parent);
 
 void fat_file_unlink(fat_file file, fat_file parent);
+void fat_file_rmdir(fat_file file, fat_file parent);
 #endif /* _FAT_FILE_H */

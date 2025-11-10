@@ -624,3 +624,27 @@ void fat_file_unlink(fat_file file, fat_file parent) {
     file->dentry->base_name[0] = FAT_FILENAME_DELETED_CHAR;
     write_dir_entry(parent, file);
 }
+
+void fat_file_rmdir(fat_file file, fat_file parent) {
+    u32 last_cluster = 0, next_cluster = 0;
+
+    last_cluster = file->start_cluster;
+
+    // Marcar todos los clústeres como no utilizados
+    while (fat_table_cluster_is_valid(last_cluster)) {
+        // Si ocurre un error, continuamos con la función
+        next_cluster = fat_table_get_next_cluster(file->table, last_cluster);
+        fat_table_set_next_cluster(file->table, last_cluster, FAT_CLUSTER_FREE);
+        last_cluster = next_cluster;
+    }
+
+    last_cluster = file_start_cluster(file->dentry);
+    if (fat_table_cluster_is_valid(last_cluster)) {
+        fat_table_set_next_cluster(file->table, last_cluster, FAT_CLUSTER_FREE);
+    }
+
+    // Actualizar la entrada en el directorio
+    file->dentry->base_name[0] = FAT_FILENAME_DELETED_CHAR;
+    fill_dentry_time_now(file->dentry, false, true);
+    write_dir_entry(parent, file);
+}
